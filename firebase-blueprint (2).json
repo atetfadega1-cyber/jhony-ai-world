@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Account profile, language preference, credit balance, subscription tier, and Telegram link metadata for a JHONY AI WORLD creator.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "preferredLanguage": { "type": "string", "enum": ["en", "ti", "am"] },
+        "planId": { "type": "string", "enum": ["free", "creator", "filmmaker", "studio"] },
+        "creditsBalance": { "type": "integer", "description": "Available AI generation credits." },
+        "totalGenerations": { "type": "integer", "description": "Cumulative count of generated assets." },
+        "telegramLinked": { "type": "boolean" },
+        "telegramUsername": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "preferredLanguage",
+        "planId",
+        "creditsBalance",
+        "totalGenerations",
+        "telegramLinked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LibraryItem": {
+      "title": "LibraryItem",
+      "description": "A generated image, video storyboard, script, action scene, movie, series, or drama saved in a user's personal Library.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": {
+          "type": "string",
+          "enum": ["image", "video", "script", "action_scene", "movie", "series", "drama"]
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "language": { "type": "string", "enum": ["en", "ti", "am"] },
+        "summary": { "type": "string", "maxLength": 600 },
+        "content": { "type": "string", "maxLength": 30000 },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "aspectRatio": { "type": "string", "maxLength": 20 },
+        "duration": { "type": "string", "maxLength": 20 },
+        "style": { "type": "string", "maxLength": 80 },
+        "creditsUsed": { "type": "integer" },
+        "source": { "type": "string", "enum": ["web", "telegram"] },
+        "isFavorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "type",
+        "title",
+        "prompt",
+        "language",
+        "creditsUsed",
+        "source",
+        "isFavorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CreditTransaction": {
+      "title": "CreditTransaction",
+      "description": "Immutable ledger entry for credit grants, AI generation deductions, plan upgrades, or credit pack purchases.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": {
+          "type": "string",
+          "enum": ["starter_grant", "generation_spend", "subscription_upgrade", "credit_pack", "telegram_spend", "refund"]
+        },
+        "amount": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "provider": { "type": "string", "enum": ["system", "stripe", "telebirr", "chapa", "cbe_birr"] },
+        "status": { "type": "string", "enum": ["completed", "pending", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "kind",
+        "amount",
+        "balanceAfter",
+        "description",
+        "provider",
+        "status",
+        "createdAt"
+      ]
+    },
+    "TelegramLink": {
+      "title": "TelegramLink",
+      "description": "One-time linking code connecting a web creator account to @JhonyAIWorldBot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 6, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "status": { "type": "string", "enum": ["pending", "linked", "expired"] },
+        "botHandle": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "code", "status", "botHandle", "createdAt", "expiresAt"]
+    },
+    "PlanCatalog": {
+      "title": "PlanCatalog",
+      "description": "Public read-only subscription tier definition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["free", "creator", "filmmaker", "studio"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "monthlyPriceUsd": { "type": "integer" },
+        "annualPriceUsd": { "type": "integer" },
+        "creditsPerMonth": { "type": "integer" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "name", "monthlyPriceUsd", "annualPriceUsd", "creditsPerMonth", "isActive"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile isolated strictly to the authenticated owner or admin."
+    },
+    "/users/{userId}/library/{itemId}": {
+      "schema": { "$ref": "#/entities/LibraryItem" },
+      "description": "Personal AI creative Library shared across web and Telegram bot."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CreditTransaction" },
+      "description": "Immutable credit ledger and billing history per user."
+    },
+    "/users/{userId}/telegramLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/TelegramLink" },
+      "description": "One-time account linking tokens for @JhonyAIWorldBot."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/PlanCatalog" },
+      "description": "Public subscription plans catalog."
+    }
+  }
+}

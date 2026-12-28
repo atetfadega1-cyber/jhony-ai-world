@@ -1,0 +1,6 @@
+{
+  "name": "JHONY AI WORLD",
+  "description": "Multilingual AI creative studio supporting Tigrinya, Amharic, and English for generating images, videos, scripts, action scenes, movies, series, and dramas with a shared Firebase backend for web and Telegram (@JhonyAIWorldBot).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

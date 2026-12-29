@@ -1,23 +1,18 @@
-// @ts-check
-
-/**
- * Shared pure domain logic for JHONY AI WORLD (web + @JhonyAIWorldBot).
- * Mirrors src/shared/domain.ts for direct Node.js / ESM runtime imports.
- */
-
-/** @typedef {import('./types').MediaType} MediaType */
-/** @typedef {import('./types').PlanDefinition} PlanDefinition */
-/** @typedef {import('./types').PlanId} PlanId */
-/** @typedef {import('./types').CreditPack} CreditPack */
-/** @typedef {import('./types').LibraryItem} LibraryItem */
-/** @typedef {import('./types').StoryFormat} StoryFormat */
-/** @typedef {import('./types').StructuredStoryOutput} StructuredStoryOutput */
-/** @typedef {import('./types').SupportedLanguage} SupportedLanguage */
+import type {
+  CreditPack,
+  LibraryItem,
+  MediaType,
+  PlanDefinition,
+  PlanId,
+  StoryFormat,
+  StructuredStoryOutput,
+  SupportedLanguage,
+} from './types';
 
 export const TELEGRAM_BOT_HANDLE = '@JhonyAIWorldBot';
 export const STARTER_CREDITS = 120;
 
-export const BLUEPRINT_LIMITS = Object.freeze({
+export const BLUEPRINT_LIMITS = {
   idMaxLength: 128,
   displayNameMaxLength: 100,
   titleMaxLength: 160,
@@ -31,10 +26,9 @@ export const BLUEPRINT_LIMITS = Object.freeze({
   descriptionMaxLength: 240,
   idPattern: /^[a-zA-Z0-9_-]+$/,
   linkCodePattern: /^[A-Z0-9]{6,12}$/,
-});
+} as const;
 
-/** @type {Record<MediaType, number>} */
-export const CREDIT_COSTS = {
+export const CREDIT_COSTS: Record<MediaType, number> = {
   script: 5,
   action_scene: 8,
   drama: 12,
@@ -44,8 +38,7 @@ export const CREDIT_COSTS = {
   video: 35,
 };
 
-/** @type {PlanDefinition[]} */
-export const PLANS = [
+export const PLANS: PlanDefinition[] = [
   {
     id: 'free',
     name: 'Starter',
@@ -121,19 +114,13 @@ export const PLANS = [
   },
 ];
 
-/** @type {CreditPack[]} */
-export const CREDIT_PACKS = [
+export const CREDIT_PACKS: CreditPack[] = [
   { id: 'pack_250', credits: 250, bonusCredits: 0, priceUsd: 9, label: 'Quick Top-Up' },
   { id: 'pack_750', credits: 750, bonusCredits: 100, priceUsd: 24, label: 'Production Pack' },
   { id: 'pack_2000', credits: 2000, bonusCredits: 400, priceUsd: 59, label: 'Feature Pack' },
 ];
 
-/**
- * @param {MediaType} type
- * @param {{ durationSeconds?: number; resolution?: string }} [options]
- * @returns {number}
- */
-export function getCreditCost(type, options) {
+export function getCreditCost(type: MediaType, options?: { durationSeconds?: number; resolution?: string }): number {
   const base = CREDIT_COSTS[type];
   if (type === 'video' && options) {
     let multiplier = 1;
@@ -145,69 +132,38 @@ export function getCreditCost(type, options) {
   return base;
 }
 
-/**
- * @param {number} balance
- * @param {number} cost
- * @returns {boolean}
- */
-export function canAffordGeneration(balance, cost) {
+export function canAffordGeneration(balance: number, cost: number): boolean {
   if (!Number.isFinite(balance) || !Number.isFinite(cost)) return false;
   if (cost < 0 || balance < 0) return false;
   return balance >= cost;
 }
 
-/**
- * @param {number} balance
- * @param {number} cost
- * @returns {number}
- */
-export function deductCredits(balance, cost) {
+export function deductCredits(balance: number, cost: number): number {
   if (!canAffordGeneration(balance, cost)) {
     throw new Error('Insufficient credits for this generation.');
   }
   return Math.max(0, Math.floor(balance - cost));
 }
 
-/**
- * @param {PlanId} planId
- * @returns {PlanDefinition}
- */
-export function getPlanById(planId) {
+export function getPlanById(planId: PlanId): PlanDefinition {
   return PLANS.find((plan) => plan.id === planId) ?? PLANS[0];
 }
 
-/**
- * @param {PlanDefinition} plan
- * @returns {number}
- */
-export function getAnnualSavingsPercent(plan) {
+export function getAnnualSavingsPercent(plan: PlanDefinition): number {
   if (plan.monthlyPriceUsd <= 0 || plan.annualPriceUsd >= plan.monthlyPriceUsd) return 0;
   return Math.round(((plan.monthlyPriceUsd - plan.annualPriceUsd) / plan.monthlyPriceUsd) * 100);
 }
 
-/**
- * @param {string} input
- * @returns {string}
- */
-export function sanitizeId(input) {
+export function sanitizeId(input: string): string {
   const cleaned = input.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, BLUEPRINT_LIMITS.idMaxLength);
   return cleaned || `item_${Date.now()}`;
 }
 
-/**
- * @param {string} value
- * @param {number} maxLength
- * @returns {string}
- */
-export function truncateForBlueprint(value, maxLength) {
+export function truncateForBlueprint(value: string, maxLength: number): string {
   return value.trim().slice(0, maxLength);
 }
 
-/**
- * @param {string | undefined} url
- * @returns {boolean}
- */
-export function isValidSafeUrl(url) {
+export function isValidSafeUrl(url: string | undefined): boolean {
   if (!url) return false;
   const trimmed = url.trim();
   if (trimmed.startsWith('/src/assets/')) return true;
@@ -220,11 +176,7 @@ export function isValidSafeUrl(url) {
   }
 }
 
-/**
- * @param {string | undefined} url
- * @returns {boolean}
- */
-export function isStorableMediaUrl(url) {
+export function isStorableMediaUrl(url: string | undefined): boolean {
   if (!url) return false;
   const trimmed = url.trim();
   if (trimmed.length > BLUEPRINT_LIMITS.mediaUrlMaxLength) return false;
@@ -237,11 +189,7 @@ export function isStorableMediaUrl(url) {
   }
 }
 
-/**
- * @param {number} [length=8]
- * @returns {string}
- */
-export function generateTelegramLinkCode(length = 8) {
+export function generateTelegramLinkCode(length = 8): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let result = '';
   for (let i = 0; i < length; i += 1) {
@@ -251,11 +199,7 @@ export function generateTelegramLinkCode(length = 8) {
   return result;
 }
 
-/**
- * @param {SupportedLanguage} lang
- * @returns {string}
- */
-export function getLanguageDisplayName(lang) {
+export function getLanguageDisplayName(lang: SupportedLanguage): string {
   switch (lang) {
     case 'ti':
       return 'ትግርኛ (Tigrinya)';
@@ -267,11 +211,7 @@ export function getLanguageDisplayName(lang) {
   }
 }
 
-/**
- * @param {SupportedLanguage} lang
- * @returns {string}
- */
-export function getLanguageShortLabel(lang) {
+export function getLanguageShortLabel(lang: SupportedLanguage): string {
   switch (lang) {
     case 'ti':
       return 'ትግርኛ';
@@ -283,11 +223,7 @@ export function getLanguageShortLabel(lang) {
   }
 }
 
-/**
- * @param {MediaType} type
- * @returns {string}
- */
-export function getMediaTypeLabel(type) {
+export function getMediaTypeLabel(type: MediaType): string {
   switch (type) {
     case 'image':
       return 'Image';
@@ -306,27 +242,12 @@ export function getMediaTypeLabel(type) {
   }
 }
 
-/**
- * @param {MediaType} type
- * @returns {boolean}
- */
-export function isStoryFormat(type) {
-  return (
-    type === 'script' ||
-    type === 'action_scene' ||
-    type === 'movie' ||
-    type === 'series' ||
-    type === 'drama'
-  );
+export function isStoryFormat(type: MediaType): type is StoryFormat {
+  return type === 'script' || type === 'action_scene' || type === 'movie' || type === 'series' || type === 'drama';
 }
 
-/**
- * @param {StructuredStoryOutput} story
- * @returns {string}
- */
-export function formatStoryAsScript(story) {
-  /** @type {string[]} */
-  const lines = [];
+export function formatStoryAsScript(story: StructuredStoryOutput): string {
+  const lines: string[] = [];
   lines.push(story.title.toUpperCase());
   lines.push(`${story.genre} · ${story.tone} · ${story.estimatedRuntime}`);
   lines.push('');
@@ -358,18 +279,19 @@ export function formatStoryAsScript(story) {
   return lines.join('\n').trim();
 }
 
-/**
- * @param {LibraryItem[]} items
- * @param {{ type?: MediaType | 'all'; language?: SupportedLanguage | 'all'; query?: string; favoritesOnly?: boolean }} options
- * @returns {LibraryItem[]}
- */
-export function filterLibraryItems(items, options) {
+export function filterLibraryItems(
+  items: LibraryItem[],
+  options: {
+    type?: MediaType | 'all';
+    language?: SupportedLanguage | 'all';
+    query?: string;
+    favoritesOnly?: boolean;
+  }
+): LibraryItem[] {
   const q = (options.query ?? '').trim().toLowerCase();
   return items.filter((item) => {
     if (options.type && options.type !== 'all' && item.type !== options.type) return false;
-    if (options.language && options.language !== 'all' && item.language !== options.language) {
-      return false;
-    }
+    if (options.language && options.language !== 'all' && item.language !== options.language) return false;
     if (options.favoritesOnly && !item.isFavorite) return false;
     if (q) {
       const hay = `${item.title} ${item.prompt} ${item.summary ?? ''} ${item.type}`.toLowerCase();
@@ -379,11 +301,7 @@ export function filterLibraryItems(items, options) {
   });
 }
 
-/**
- * @param {string} prompt
- * @returns {{ valid: boolean; error?: string }}
- */
-export function validatePromptInput(prompt) {
+export function validatePromptInput(prompt: string): { valid: boolean; error?: string } {
   const trimmed = prompt.trim();
   if (trimmed.length < 6) {
     return { valid: false, error: 'Please describe your idea with at least 6 characters.' };

@@ -11,8 +11,17 @@ import {
   TELEGRAM_BOT_HANDLE,
   formatStoryAsScript,
   getCreditCost,
-} from './src/shared/domain.ts';
+} from './src/shared/domain.js';
+import {
+  createChatLanguageStore,
+  createUpdateDeduplicator,
+  handleTelegramWebhookUpdate,
+  resolveAppUrl,
+} from './src/shared/telegram.js';
 import type { StoryFormat, StructuredStoryOutput, SupportedLanguage } from './src/shared/types.js';
+
+const telegramUpdateDedup = createUpdateDeduplicator();
+const telegramChatLangs = createChatLanguageStore();
 
 const PORT = Number(process.env.PORT || 3000);
 const app = express();
@@ -165,6 +174,8 @@ app.get('/api/health', (_req, res) => {
     botHandle: TELEGRAM_BOT_HANDLE,
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
     telegramConfigured: Boolean(process.env.TELEGRAM_BOT_TOKEN),
+    telegramWebhookSecretConfigured: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET),
+    appUrlConfigured: Boolean(resolveAppUrl(process.env)),
   });
 });
 
@@ -521,32 +532,15 @@ app.post('/api/v1/payments/webhook', (req: Request, res: Response) => {
 // -----------------------------------------------------------------
 // Telegram Bot Shared Webhook (@JhonyAIWorldBot)
 // -----------------------------------------------------------------
-app.post('/api/v1/telegram/webhook', (req: Request, res: Response) => {
-  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  const tokenHeader = req.header('x-telegram-bot-api-secret-token');
-  if (!secret || !timingSafeMatch(tokenHeader, secret)) {
-    res.status(401).json({ error: 'Unauthorized Telegram webhook call.' });
-    return;
-  }
-
-  const text = typeof req.body?.message?.text === 'string' ? req.body.message.text.trim() : '';
-  const command = text.split(/\s+/)[0]?.toLowerCase() || '';
-
-  const supportedCommands: Record<string, string> = {
-    '/start': 'Welcome to @JhonyAIWorldBot. Send /link <code> to connect your JHONY AI WORLD web account.',
-    '/link': 'Use /link YOURCODE generated inside the Telegram section of the web studio.',
-    '/credits': 'Credits sync directly with your JHONY AI WORLD account.',
-    '/image': 'Send /image <prompt> to create cinematic stills saved to your shared Library.',
-    '/script': 'Send /script <ti|am|en> <prompt> to generate scripts in Tigrinya, Amharic, or English.',
-    '/library': 'View and download all web & Telegram creations inside your shared Library.',
-  };
-
-  res.json({
-    ok: true,
-    bot: TELEGRAM_BOT_HANDLE,
-    command: command || 'message',
-    reply: supportedCommands[command] ?? supportedCommands['/start'],
+app.post('/api/v1/telegram/webhook', async (req: Request, res: Response) => {
+  const outcome = await handleTelegramWebhookUpdate({
+    body: req.body,
+    secretHeader: req.header('x-telegram-bot-api-secret-token'),
+    env: process.env,
+    dedup: telegramUpdateDedup,
+    langStore: telegramChatLangs,
   });
+  res.status(outcome.status).json(outcome.json);
 });
 
 // -----------------------------------------------------------------

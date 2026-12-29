@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
@@ -11,7 +11,8 @@ import {
   TELEGRAM_BOT_HANDLE,
   formatStoryAsScript,
   getCreditCost,
-} from './src/shared/domain.js';
+} from './src/shared/domain.ts';
+import type { StoryFormat, StructuredStoryOutput, SupportedLanguage } from './src/shared/types.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const app = express();
@@ -32,12 +33,7 @@ const mediaBetaAi = new GoogleGenAI({
   },
 });
 
-/**
- * @param {string | undefined} provided
- * @param {string | undefined} expected
- * @returns {boolean}
- */
-function timingSafeMatch(provided, expected) {
+function timingSafeMatch(provided: string | undefined, expected: string | undefined): boolean {
   if (!provided || !expected) return false;
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
@@ -45,11 +41,7 @@ function timingSafeMatch(provided, expected) {
   return crypto.timingSafeEqual(a, b);
 }
 
-/**
- * @param {'en' | 'ti' | 'am'} lang
- * @returns {string}
- */
-function languageInstruction(lang) {
+function languageInstruction(lang: SupportedLanguage): string {
   switch (lang) {
     case 'ti':
       return 'Write ALL titles, loglines, character descriptions, scene headings, action lines, and dialogue in natural, fluent Tigrinya (ትግርኛ) using Ge’ez script. Keep camera directions concise in Tigrinya.';
@@ -61,11 +53,7 @@ function languageInstruction(lang) {
   }
 }
 
-/**
- * @param {'script' | 'action_scene' | 'movie' | 'series' | 'drama'} format
- * @returns {string}
- */
-function formatInstruction(format) {
+function formatInstruction(format: StoryFormat): string {
   switch (format) {
     case 'action_scene':
       return 'Craft a high-stakes, visually choreographed action scene with kinetic pacing, stunt beats, camera angles, sound cues, and crisp dialogue.';
@@ -81,11 +69,7 @@ function formatInstruction(format) {
   }
 }
 
-/**
- * @param {unknown} error
- * @returns {{ status: number; message: string; needsPaidKey?: boolean }}
- */
-function mapGeminiError(error) {
+function mapGeminiError(error: unknown): { status: number; message: string; needsPaidKey?: boolean } {
   const raw = error instanceof Error ? error.message : String(error);
   const lower = raw.toLowerCase();
 
@@ -155,12 +139,7 @@ const CheckoutRequestSchema = z.object({
   provider: z.enum(['stripe', 'chapa', 'telebirr', 'cbe_birr']),
 });
 
-/**
- * @param {import('express').Request} req
- * @param {import('express').Response} res
- * @param {import('express').NextFunction} next
- */
-function requireSharedServiceKey(req, res, next) {
+function requireSharedServiceKey(req: Request, res: Response, next: NextFunction) {
   const configured = process.env.SHARED_SERVICE_API_KEY;
   if (!configured) {
     res.status(503).json({
@@ -202,11 +181,7 @@ app.get('/api/v1/plans', (_req, res) => {
 // AI Story, Script, Action Scene, Movie, Series & Drama Generation
 // (Shared between Website and @JhonyAIWorldBot)
 // -----------------------------------------------------------------
-/**
- * @param {import('express').Request} req
- * @param {import('express').Response} res
- */
-async function handleStoryGeneration(req, res) {
+async function handleStoryGeneration(req: Request, res: Response) {
   const parsed = StoryRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -300,8 +275,8 @@ async function handleStoryGeneration(req, res) {
       return;
     }
 
-    const parsedOutput = JSON.parse(rawText);
-    const story = {
+    const parsedOutput = JSON.parse(rawText) as Omit<StructuredStoryOutput, 'formattedScript'>;
+    const story: StructuredStoryOutput = {
       ...parsedOutput,
       formattedScript: '',
     };
@@ -329,11 +304,7 @@ app.post('/api/v1/shared/generate-story', requireSharedServiceKey, handleStoryGe
 // -----------------------------------------------------------------
 // AI Image Generation (gemini-3.1-flash-lite-image)
 // -----------------------------------------------------------------
-/**
- * @param {import('express').Request} req
- * @param {import('express').Response} res
- */
-async function handleImageGeneration(req, res) {
+async function handleImageGeneration(req: Request, res: Response) {
   const parsed = ImageRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -394,7 +365,7 @@ app.post('/api/v1/shared/generate-image', requireSharedServiceKey, handleImageGe
 // -----------------------------------------------------------------
 // AI Video Generation (gemini-omni-1.2-flash on v1beta)
 // -----------------------------------------------------------------
-app.post('/api/v1/ai/generate-video', async (req, res) => {
+app.post('/api/v1/ai/generate-video', async (req: Request, res: Response) => {
   const parsed = VideoRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
@@ -430,7 +401,7 @@ app.post('/api/v1/ai/generate-video', async (req, res) => {
     );
 
     const videoPart = interaction.output_video;
-    let base64Video = null;
+    let base64Video: string | null = null;
     const mimeType = videoPart?.mime_type || 'video/mp4';
 
     if (videoPart?.data) {
@@ -482,7 +453,7 @@ app.post('/api/v1/ai/generate-video', async (req, res) => {
 // -----------------------------------------------------------------
 // Payment Integration Structure (Stripe / Chapa / Telebirr / CBE Birr)
 // -----------------------------------------------------------------
-app.post('/api/v1/payments/checkout', (req, res) => {
+app.post('/api/v1/payments/checkout', (req: Request, res: Response) => {
   const parsed = CheckoutRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Invalid checkout request.' });
@@ -537,7 +508,7 @@ app.post('/api/v1/payments/checkout', (req, res) => {
   });
 });
 
-app.post('/api/v1/payments/webhook', (req, res) => {
+app.post('/api/v1/payments/webhook', (req: Request, res: Response) => {
   const secret = process.env.STRIPE_WEBHOOK_SECRET || process.env.CHAPA_WEBHOOK_SECRET;
   const sig = req.header('x-webhook-secret') || req.header('chapa-signature');
   if (!secret || !timingSafeMatch(sig, secret)) {
@@ -550,7 +521,7 @@ app.post('/api/v1/payments/webhook', (req, res) => {
 // -----------------------------------------------------------------
 // Telegram Bot Shared Webhook (@JhonyAIWorldBot)
 // -----------------------------------------------------------------
-app.post('/api/v1/telegram/webhook', (req, res) => {
+app.post('/api/v1/telegram/webhook', (req: Request, res: Response) => {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   const tokenHeader = req.header('x-telegram-bot-api-secret-token');
   if (!secret || !timingSafeMatch(tokenHeader, secret)) {
@@ -561,8 +532,7 @@ app.post('/api/v1/telegram/webhook', (req, res) => {
   const text = typeof req.body?.message?.text === 'string' ? req.body.message.text.trim() : '';
   const command = text.split(/\s+/)[0]?.toLowerCase() || '';
 
-  /** @type {Record<string, string>} */
-  const supportedCommands = {
+  const supportedCommands: Record<string, string> = {
     '/start': 'Welcome to @JhonyAIWorldBot. Send /link <code> to connect your JHONY AI WORLD web account.',
     '/link': 'Use /link YOURCODE generated inside the Telegram section of the web studio.',
     '/credits': 'Credits sync directly with your JHONY AI WORLD account.',
@@ -577,9 +547,7 @@ app.post('/api/v1/telegram/webhook', (req, res) => {
     command: command || 'message',
     reply: supportedCommands[command] ?? supportedCommands['/start'],
   });
-}
-
-);
+});
 
 // -----------------------------------------------------------------
 // Vite Middleware (Dev) or Static Assets (Production)

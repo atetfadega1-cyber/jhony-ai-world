@@ -11,7 +11,7 @@ import {
   TELEGRAM_BOT_HANDLE,
   formatStoryAsScript,
   getCreditCost,
-} from './src/shared/domain.js';
+} from './src/shared/domain.ts';
 import type { StoryFormat, StructuredStoryOutput, SupportedLanguage } from './src/shared/types.js';
 
 const PORT = Number(process.env.PORT || 3000);
